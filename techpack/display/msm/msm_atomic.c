@@ -809,6 +809,12 @@ struct drm_atomic_state *msm_atomic_state_alloc(struct drm_device *dev)
 	s->planes = state->planes;
 	s->dev = dev;
 
+	/*
+	 * drm_atomic_state_init() takes a reference on the device, which
+	 * __drm_atomic_state_free() drops again, so take it here as well.
+	 */
+	drm_dev_get(dev);
+
 init_commit_work:
 	kthread_init_work(&state->commit.commit_work, _msm_drm_commit_work_cb);
 	return &state->base;
