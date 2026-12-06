@@ -308,20 +308,16 @@ static irqreturn_t tcs_tx_done(int irq, void *p)
 		ipc_log_string(drv->ipc_log_ctx,
 			       "IRQ response: m=%d err=%d", i, err);
 
+		/* Clear AMC trigger & enable modes */
+		__tcs_trigger(drv, i, false);
 		/*
-		 * if wake tcs was re-purposed for sending active
-		 * votes, clear AMC trigger & enable modes and
-		 * disable interrupt for this TCS
+		 * If wake tcs was re-purposed for sending active votes,
+		 * disable interrupt for this TCS to avoid being spammed
+		 * with interrupts coming when the solver sends its wake
+		 * votes.
 		 */
-		if (!drv->tcs[ACTIVE_TCS].num_tcs) {
-			__tcs_trigger(drv, i, false);
-			/*
-			 * Disable interrupt for this TCS to avoid being
-			 * spammed with interrupts coming when the solver
-			 * sends its wake votes.
-			 */
+		if (!drv->tcs[ACTIVE_TCS].num_tcs)
 			enable_tcs_irq(drv, i, false);
-		}
 skip:
 		/* Reclaim the TCS */
 		write_tcs_reg(drv, RSC_DRV_CMD_ENABLE, i, 0);
